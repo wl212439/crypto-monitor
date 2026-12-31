@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v4
@@ -31,8 +31,22 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+          set -e
+
+          ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
+          ANDROID_HOME=/usr/local/lib/android/sdk
+          CMDLINE_TOOLS_DIR="$ANDROID_SDK_ROOT/cmdline-tools/latest"
+
+          mkdir -p "$CMDLINE_TOOLS_DIR"
+
+          if [ ! -f "$CMDLINE_TOOLS_DIR/bin/sdkmanager" ]; then
+            wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+            cp -r /tmp/cmdline-tools/cmdline-tools/* "$CMDLINE_TOOLS_DIR/"
+          fi
+
+          export PATH="$CMDLINE_TOOLS_DIR/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
+
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
